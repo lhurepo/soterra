@@ -108,6 +108,7 @@ final class AppModel {
     // Household
     var members: [HouseholdMember] = DemoData.members
     var meetingPointID: Shelter.ID = DemoData.hamiltonID
+    private var statusBeforeSafe: MemberStatus?
 
     // Settings
     var language: AppLanguage = .english
@@ -157,9 +158,14 @@ final class AppModel {
 
     /// True when Home, Alerts and Today show the backend's bulletins instead of the demo scenarios.
     var isShowingLive: Bool { useLiveData && liveState != nil }
+    /// Most severe first (Extreme, then Severe, and so on); alerts of the same severity keep their incoming order,
+    /// which is newest first from the backend.
     var alerts: [HazardAlert] {
-        if isShowingLive, let liveState { return LiveAlerts.alerts(from: liveState) }
-        return DemoData.alerts(for: scenario)
+        let unsorted: [HazardAlert]
+        if isShowingLive, let liveState { unsorted = LiveAlerts.alerts(from: liveState) } else { unsorted = DemoData.alerts(for: scenario) }
+        return unsorted.enumerated()
+            .sorted { ($0.element.severity.priority, $0.offset) < ($1.element.severity.priority, $1.offset) }
+            .map(\.element)
     }
     var topAlert: HazardAlert? { alerts.first }
     /// The map draws the incident only while Home shows alerts, so the two never disagree.
@@ -274,6 +280,18 @@ final class AppModel {
         guard let index = members.firstIndex(where: \.isYou) else { return }
         members[index].status = status
         members[index].lastUpdate = "Just now"
+    }
+
+    /// Simple mode's "I'm safe" button: marks you safe, or undoes it by going back to the status you had before.
+    func toggleSafe() {
+        guard let index = members.firstIndex(where: \.isYou) else { return }
+        if members[index].status == .safe {
+            setMyStatus(statusBeforeSafe ?? .checkingIn)
+            statusBeforeSafe = nil
+        } else {
+            statusBeforeSafe = members[index].status
+            setMyStatus(.safe)
+        }
     }
 
     func setMeetingPoint(_ shelter: Shelter) {

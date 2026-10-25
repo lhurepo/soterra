@@ -49,6 +49,15 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.homeTitle, "Home")
     }
 
+    func testAlertsAreOrderedBySeverity() {
+        let model = AppModel()
+        model.scenario = .escalated
+        let priorities = model.alerts.map(\.severity.priority)
+        XCTAssertEqual(priorities, priorities.sorted())
+        XCTAssertEqual(model.alerts.first?.severity, .extreme)
+        XCTAssertEqual(model.alerts.first?.id, DemoData.orderID)
+    }
+
     func testOfflineReplacesNowWithTheSavedTime() {
         let model = AppModel()
         model.isOffline = true
@@ -64,6 +73,15 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.householdMessage.contains("Leo"))
         model.setMyStatus(.atMeetingPoint)
         XCTAssertEqual(model.members.first(where: \.isYou)?.status, .atMeetingPoint)
+    }
+
+    func testToggleSafeUndoesToPreviousStatus() {
+        let model = AppModel()
+        let before = model.members.first(where: \.isYou)?.status
+        model.toggleSafe()
+        XCTAssertEqual(model.members.first(where: \.isYou)?.status, .safe)
+        model.toggleSafe()
+        XCTAssertEqual(model.members.first(where: \.isYou)?.status, before)
     }
 
     func testForgetMeClearsNeedsAndStopsUpdates() {
