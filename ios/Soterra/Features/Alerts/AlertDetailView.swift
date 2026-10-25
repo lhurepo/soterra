@@ -3,6 +3,8 @@ import SwiftUI
 /// One alert: what it says, what to do, the zones, and its official source.
 struct AlertDetailView: View {
     @Environment(AppModel.self) private var model
+    /// Lines "Also reported by" up with the source name (ListRow's icon width plus spacing).
+    @ScaledMetric(relativeTo: .body) private var sourceIndent: CGFloat = 36
     let alertID: HazardAlert.ID
 
     @State private var isShowingZoneInfo = false
@@ -17,7 +19,36 @@ struct AlertDetailView: View {
                     .screenBackground()
             }
         }
-        .soterraToolbar(showsArea: false)
+        .soterraToolbar(showsWordmark: false)
+    }
+
+    /// Every update to this alert, newest first: the Today entries for it, then its own issued and updated times.
+    private func history(for alert: HazardAlert) -> [TimelineItem] {
+        let entries = model.todayItems.filter { $0.alertID == alert.id }
+        let marks = alert.times.reversed().filter { $0.label != "Now" && !entries.map(\.time).contains($0.value) }
+            .map { TimelineItem(id: "\(alert.id)-\($0.label)", time: $0.value, text: "\($0.label): \(alert.title)",
+                                source: alert.source.name, severity: alert.severity, alertID: alert.id) }
+        return entries + marks
+    }
+
+    /// Follow updates and Show on map, right under the alert card.
+    private func actions(for alert: HazardAlert) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                model.toggleFollow(alert)
+            } label: {
+                Label(model.isFollowing(alert) ? "Following" : "Follow updates",
+                      systemImage: model.isFollowing(alert) ? "bell.fill" : "bell")
+            }
+            .buttonStyle(FilledButtonStyle())
+
+            Button {
+                model.showZonesOnMap()
+            } label: {
+                Label("Show on map", systemImage: "map")
+            }
+            .buttonStyle(OutlineButtonStyle())
+        }
     }
 
     private func content(for alert: HazardAlert) -> some View {
@@ -42,7 +73,21 @@ struct AlertDetailView: View {
                     TimeStrip(marks: model.displayTimes(for: alert), tone: tone)
                         .padding(.top, 4)
                 }
-                .tintedCard(tone, emphasized: alert.changeNote != nil)
+                .tintedCard(tone)
+
+                actions(for: alert)
+
+                if !history(for: alert).isEmpty {
+                    SectionHeader(title: "Updates")
+                    VStack(spacing: 0) {
+                        ForEach(history(for: alert)) { item in
+                            TimelineRow(item: item)
+                                .padding(.horizontal, 16)
+                            if item.id != history(for: alert).last?.id { Divider().overlay(Palette.separator) }
+                        }
+                    }
+                    .surfaceCard(padding: 0)
+                }
 
                 if !alert.steps.isEmpty {
                     SectionHeader(title: "What to do")
@@ -73,15 +118,18 @@ struct AlertDetailView: View {
                 Button {
                     isShowingSourceInfo = true
                 } label: {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        // The bulletin's own time ("Issued", "Updated"), not the clock.
                         ListRow(systemImage: "building.columns", title: alert.source.name,
-                                subtitle: alert.times.last.map { "\($0.label) \($0.value)" })
+                                subtitle: alert.times.last(where: { $0.label != "Now" }).map { "\($0.label) \($0.value)" })
                         if !alert.source.corroboratedBy.isEmpty {
                             Label("Also reported by \(ListFormatter.localizedString(byJoining: alert.source.corroboratedBy))",
                                   systemImage: "checkmark.seal")
                                 .font(.caption)
                                 .foregroundStyle(Palette.textSecondary)
-                                .padding(.leading, 36)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.leading, sourceIndent)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -94,28 +142,13 @@ struct AlertDetailView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
+            // Exactly the screen's width, so nothing wider can make the page drift or wiggle sideways.
+            .containerRelativeFrame(.horizontal)
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .screenBackground()
         .navigationTitle(alert.title)
-        .navigationBarTitleDisplayMode(.large)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            BottomActionBar {
-                Button {
-                    model.toggleFollow(alert)
-                } label: {
-                    Label(model.isFollowing(alert) ? "Following" : "Follow updates",
-                          systemImage: model.isFollowing(alert) ? "bell.fill" : "bell")
-                }
-                .buttonStyle(FilledButtonStyle())
-
-                Button {
-                    model.showZonesOnMap()
-                } label: {
-                    Label("Show on map", systemImage: "map")
-                }
-                .buttonStyle(OutlineButtonStyle())
-            }
-        }
+        .navigationBarTitleDisplayMode(.inline)
         .alert("Official zone lookup", isPresented: $isShowingZoneInfo) {
             Button("OK", role: .cancel) {}
         } message: {

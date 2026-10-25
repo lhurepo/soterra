@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Tabs: Home · Alerts · Map · Household · More. The danger sheet and toasts can appear over any of them.
+/// Tabs: Home · Chat · Map · Household · More, or the single Simple mode screen. The alerts list (the bell), the
+/// danger sheet can appear over either.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
@@ -8,21 +9,47 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
 
-        TabView(selection: $model.selectedTab) {
+        Group {
+            if model.isSimpleMode {
+                NavigationStack { SimpleModeView() }
+            } else {
+                tabs
+            }
+        }
+        .sheet(isPresented: $model.isShowingAlerts) {
+            NavigationStack(path: $model.alertsPath) {
+                AlertsView().withRoutes()
+            }
+            .environment(\.isInAlertsList, true)
+            // Solid, so the bell's red badge and the chips never show through as translucent.
+            .presentationBackground(Palette.background)
+        }
+        .sheet(isPresented: $model.isShowingDanger) {
+            DangerSheet()
+        }
+        .task(id: scenePhase) {
+            if scenePhase == .active { await model.refresh() }
+        }
+    }
+
+    private var tabs: some View {
+        @Bindable var model = model
+
+        return TabView(selection: $model.selectedTab) {
             NavigationStack(path: $model.homePath) {
                 HomeView().withRoutes()
             }
             .tabItem { Label("Home", systemImage: "house") }
             .tag(AppTab.home)
 
-            NavigationStack(path: $model.alertsPath) {
-                AlertsView().withRoutes()
+            NavigationStack(path: $model.chatPath) {
+                AssistantView(topic: nil).withRoutes()
             }
-            .tabItem { Label("Alerts", systemImage: "bell") }
-            .tag(AppTab.alerts)
+            .tabItem { Label("Chat", systemImage: "bubble.left") }
+            .tag(AppTab.chat)
 
-            NavigationStack {
-                MapScreen()
+            NavigationStack(path: $model.mapPath) {
+                MapScreen().withRoutes()
             }
             .tabItem { Label("Map", systemImage: "map") }
             .tag(AppTab.map)
@@ -39,24 +66,6 @@ struct RootView: View {
             .tabItem { Label("More", systemImage: "ellipsis") }
             .tag(AppTab.more)
         }
-        .sheet(isPresented: $model.isShowingDanger) {
-            DangerSheet()
-        }
-        .overlay(alignment: .top) {
-            if let toast = model.toast {
-                ToastView(message: toast.message)
-                    .padding(.top, 8)
-                    .transition(.opacity)
-                    .task(id: toast.id) {
-                        try? await Task.sleep(for: .seconds(3))
-                        if model.toast?.id == toast.id { model.toast = nil }
-                    }
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: model.toast)
-        .task(id: scenePhase) {
-            if scenePhase == .active { await model.refresh() }
-        }
     }
 }
 
@@ -70,6 +79,7 @@ private struct RouteDestinations: ViewModifier {
             case .callHistory: CallHistoryView()
             case .following: FollowingView()
             case .checklist: ChecklistView()
+            case .area: AreaView()
             case .language: LanguageView()
             case .privacy: PrivacyView()
             case .settings: AppearanceSettingsView()

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Shown from the 911 pill, or when the assistant hears danger. It never shows a loading state first, and it
-/// never says help is on the way: Soterra cannot send help.
+/// Shown when the assistant hears danger or someone taps "I need help". It never shows a loading state first, and
+/// it never says help is on the way: Soterra cannot send help. The app has no button that dials 911.
 struct DangerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -23,24 +23,6 @@ struct DangerSheet: View {
                 Text("Soterra can't send help or contact emergency services for you.")
                     .font(.body)
                     .foregroundStyle(Palette.textSecondary)
-
-                Button {
-                    openURL(DemoConfig.emergencyCallURL)
-                } label: {
-                    Label("Call 911", systemImage: "phone.fill")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 64)
-                        .background(Palette.emergency, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 24)
-                .accessibilityHint("Demo build: opens the phone dialer with \(DemoConfig.emergencyDialNumber)")
-
-                Text("Demo build: this opens the dialer with \(DemoConfig.emergencyDialNumber), not 911.")
-                    .font(.caption)
-                    .foregroundStyle(Palette.textSecondary)
-                    .frame(maxWidth: .infinity)
 
                 Button {
                     openURL(DemoConfig.hotlineURL)

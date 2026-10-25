@@ -18,7 +18,8 @@ struct SeverityChip: View {
         .foregroundStyle(level.chipInk)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(level.fill, in: Capsule())
+        .background(level.chipFill, in: Capsule())
+        .overlay { Capsule().strokeBorder(level.chipBorder, lineWidth: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(level.accessibilityLabel). \(text)")
     }
@@ -124,7 +125,6 @@ struct SourceLine: View {
 
 private struct TintedCardModifier: ViewModifier {
     let tone: CardTone
-    let isEmphasized: Bool
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -132,18 +132,7 @@ private struct TintedCardModifier: ViewModifier {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(LinearGradient(colors: [tone.top, tone.bottom], startPoint: .top, endPoint: .bottom), in: shape)
-            .overlay {
-                shape.strokeBorder(isEmphasized ? Palette.emergency : tone.border, lineWidth: isEmphasized ? 1.5 : 1)
-            }
-            .overlay {
-                // A changed alert stays lit until the person has seen it.
-                if isEmphasized {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(Palette.emergency.opacity(0.22), lineWidth: 4)
-                        .padding(-4)
-                }
-            }
-            .shadow(color: isEmphasized ? Palette.emergency.opacity(0.18) : .clear, radius: 14, y: 8)
+            .overlay { shape.strokeBorder(tone.border, lineWidth: 1) }
             .foregroundStyle(tone.heading)
     }
 }
@@ -160,9 +149,9 @@ private struct SurfaceCardModifier: ViewModifier {
 }
 
 extension View {
-    /// A card tinted with `tone`; `emphasized` adds the lit red edge for a just-changed alert.
-    func tintedCard(_ tone: CardTone, emphasized: Bool = false) -> some View {
-        modifier(TintedCardModifier(tone: tone, isEmphasized: emphasized))
+    /// A card tinted with `tone`, with a thin border in the same hue.
+    func tintedCard(_ tone: CardTone) -> some View {
+        modifier(TintedCardModifier(tone: tone))
     }
 
     func surfaceCard(padding: CGFloat = 14) -> some View {
@@ -170,12 +159,10 @@ extension View {
     }
 }
 
-/// The top alert card on Home and in lists: chip, headline, area, time strip, source and actions.
+/// The top alert card on Home and in lists: chip, headline, area, time strip, source and "Ask about this".
 struct AlertCard: View {
     let alert: HazardAlert
     let times: [TimeMark]
-    var isEmphasized = false
-    var onWhatToDo: (() -> Void)?
     var onAsk: (() -> Void)?
 
     var body: some View {
@@ -198,21 +185,13 @@ struct AlertCard: View {
             TimeStrip(marks: times, tone: tone)
                 .padding(.top, 4)
             SourceLine(source: alert.source, color: tone.secondary)
-            if onWhatToDo != nil || onAsk != nil {
-                HStack(spacing: 8) {
-                    if let onWhatToDo {
-                        Button("What to do", action: onWhatToDo)
-                            .buttonStyle(FilledButtonStyle())
-                    }
-                    if let onAsk {
-                        Button("Ask about this", action: onAsk)
-                            .buttonStyle(OutlineButtonStyle(color: tone.heading, border: tone.border))
-                    }
-                }
-                .padding(.top, 4)
+            if let onAsk {
+                Button("Ask about this", action: onAsk)
+                    .buttonStyle(OutlineButtonStyle(color: tone.heading, border: tone.secondary, lineWidth: 1))
+                    .padding(.top, 4)
             }
         }
-        .tintedCard(tone, emphasized: isEmphasized)
+        .tintedCard(tone)
     }
 }
 
@@ -348,12 +327,15 @@ struct ListRow: View {
     let title: String
     var subtitle: String?
     var showsChevron = true
+    /// Grows with the text size so a large icon never overlaps the title.
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 24
 
     var body: some View {
-        HStack(spacing: 12) {
+        // First-baseline alignment keeps the icon beside the first line when the title wraps.
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: systemImage)
                 .foregroundStyle(Palette.accent)
-                .frame(width: 24)
+                .frame(width: iconWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -372,50 +354,14 @@ struct ListRow: View {
                     .accessibilityHidden(true)
             }
         }
+        // Vertical padding keeps wrapped titles (long source names, larger text) off the card's edges.
+        .padding(.vertical, 8)
         .frame(minHeight: 52)
         .contentShape(Rectangle())
     }
 }
 
 // MARK: - Bars and banners
-
-/// A bar of one or two actions pinned above the tab bar.
-struct BottomActionBar<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        HStack(spacing: 8) { content }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(Palette.surface)
-            .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 1) }
-    }
-}
-
-/// Call Soterra and Ask Soterra, always one tap away. Calling works offline because it uses the dialer.
-struct CallBar: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
-    let onAsk: () -> Void
-
-    var body: some View {
-        BottomActionBar {
-            Button {
-                openURL(DemoConfig.hotlineURL)
-            } label: {
-                Label("Call Soterra", systemImage: "phone")
-            }
-            .buttonStyle(FilledButtonStyle())
-            .accessibilityHint("Calls the Soterra hotline, \(DemoConfig.hotlineDisplay)")
-
-            Button(action: onAsk) {
-                Label(model.isOffline ? "Ask (offline)" : "Ask Soterra", systemImage: "bubble.left")
-            }
-            .buttonStyle(OutlineButtonStyle())
-            .disabled(model.isOffline)
-        }
-    }
-}
 
 /// A large, labelled way to phone the hotline from Home. It uses the dialer, so it works offline.
 struct CallSoterraCard: View {
@@ -474,91 +420,119 @@ struct TrustFooter: View {
     }
 }
 
-struct ToastView: View {
-    let message: String
-
-    var body: some View {
-        Text(message)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Palette.accent, in: Capsule())
-            .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-            .padding(.horizontal, 16)
-            .accessibilityAddTraits(.isStaticText)
-    }
-}
-
 // MARK: - Toolbar
 
-/// The 911 pill: in every screen's navigation bar, one tap to the danger sheet.
-struct EmergencyButton: View {
-    @Environment(AppModel.self) private var model
+private struct InAlertsListKey: EnvironmentKey {
+    static let defaultValue = false
+}
 
-    var body: some View {
-        Button {
-            model.isShowingDanger = true
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "phone.fill")
-                    .font(.caption.weight(.bold))
-                Text("911")
-                    .font(.subheadline.weight(.bold))
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 34)
-            .background(Palette.emergency, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Emergency")
-        .accessibilityHint("Shows how to call 911")
+extension EnvironmentValues {
+    /// True for screens shown inside the bell's alerts list, which hide the bell.
+    var isInAlertsList: Bool {
+        get { self[InAlertsListKey.self] }
+        set { self[InAlertsListKey.self] = newValue }
     }
 }
 
-/// The area picker. The demo has one area.
-struct AreaMenu: View {
+/// The alerts bell: in every screen's navigation bar, one tap to the list of alerts. The badge counts the active
+/// alerts, red when any is more than info and the normal color when all are info. Not shown inside the alerts list
+/// itself, where the back button returns to the list instead.
+struct AlertsBellButton: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isInAlertsList) private var isInAlertsList
 
     var body: some View {
-        Menu {
-            Button {
-                model.show("Showing Sonoma County, CA")
-            } label: {
-                Label("Sonoma County, CA", systemImage: "checkmark")
-            }
-            Text("More areas after the demo")
+        if !isInAlertsList { button }
+    }
+
+    private var button: some View {
+        let count = model.alerts.count
+        return Button {
+            model.isShowingAlerts = true
         } label: {
-            HStack(spacing: 4) {
-                Text("Sonoma County, CA")
-                    .font(.body.weight(.medium))
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(Palette.accent)
+            Image(systemName: count > 0 ? "bell.fill" : "bell")
+                .font(.title3)
+                .foregroundStyle(Palette.accent)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if count > 0 { badge(count) }
+                }
+                .contentShape(Rectangle())
         }
-        .accessibilityLabel("Area: Sonoma County, California")
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityLabel(count == 0 ? "Alerts, none active" : "Alerts, \(count) active")
+        .accessibilityHint("Shows the active alerts")
+    }
+
+    private func badge(_ count: Int) -> some View {
+        Text("\(count)")
+            .font(.caption2.weight(.bold))
+            .monospacedDigit()
+            .foregroundStyle(model.hasUrgentAlert ? .white : Palette.onAccent)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(model.hasUrgentAlert ? Palette.emergency : Palette.accent, in: Capsule())
+            .offset(x: -2, y: 2)
+    }
+}
+
+/// The lowercase "soterra" wordmark, small, in the leading corner of top-level screens.
+struct Wordmark: View {
+    var body: some View {
+        Image("Wordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(height: 20)
+            .foregroundStyle(Palette.wordmark)
+            .accessibilityLabel("Soterra")
     }
 }
 
 private struct SoterraToolbarModifier: ViewModifier {
-    let showsArea: Bool
+    let showsWordmark: Bool
 
     func body(content: Content) -> some View {
-        content.toolbar {
-            if showsArea {
-                ToolbarItem(placement: .topBarLeading) { AreaMenu() }
+        // Inline titles keep the bar compact, so content starts right under the wordmark and bell.
+        bar(content).navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private func bar(_ content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            // iOS 26 wraps every bar item in a shared glass capsule, which would clip the bell's badge. Both items
+            // draw their own shape, so they opt out of it.
+            content.toolbar {
+                if showsWordmark {
+                    ToolbarItem(placement: .topBarLeading) { Wordmark() }
+                        .sharedBackgroundVisibility(.hidden)
+                }
+                ToolbarItem(placement: .topBarTrailing) { AlertsBellButton() }
+                    .sharedBackgroundVisibility(.hidden)
             }
-            ToolbarItem(placement: .topBarTrailing) { EmergencyButton() }
+        } else {
+            standardToolbar(content)
+        }
+        #else
+        standardToolbar(content)
+        #endif
+    }
+
+    private func standardToolbar(_ content: Content) -> some View {
+        content.toolbar {
+            if showsWordmark {
+                ToolbarItem(placement: .topBarLeading) { Wordmark() }
+            }
+            ToolbarItem(placement: .topBarTrailing) { AlertsBellButton() }
         }
     }
 }
 
 extension View {
-    /// The standard bar: area picker (top-level screens) and the 911 pill (every screen).
-    func soterraToolbar(showsArea: Bool = true) -> some View {
-        modifier(SoterraToolbarModifier(showsArea: showsArea))
+    /// The standard bar: the wordmark (top-level screens) and the alerts bell (every screen).
+    func soterraToolbar(showsWordmark: Bool = true) -> some View {
+        modifier(SoterraToolbarModifier(showsWordmark: showsWordmark))
     }
 
     /// The page background used behind every screen.

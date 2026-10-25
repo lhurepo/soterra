@@ -6,17 +6,34 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(AppModel().appearance, .light)
     }
 
-    func testEmergencyButtonNeverDials911InTheDemoBuild() {
-        XCTAssertEqual(DemoConfig.emergencyCallURL.absoluteString, "tel:119")
-        XCTAssertFalse(DemoConfig.emergencyCallURL.absoluteString.contains("911"))
-        XCTAssertEqual(DemoConfig.hotlineURL.absoluteString, "tel:+18046066867")
+    func testTheHotlineIsTheOnlyNumberTheAppDials() {
+        XCTAssertEqual(DemoConfig.hotlineURL.absoluteString, "tel:+17126003362")
     }
 
     func testSeverityLevels() {
         XCTAssertEqual(Severity.extreme.level, .high)
-        XCTAssertEqual(Severity.severe.level, .medium)
-        XCTAssertEqual(Severity.moderate.level, .low)
+        XCTAssertEqual(Severity.severe.level, .high)
+        XCTAssertEqual(Severity.moderate.level, .medium)
         XCTAssertEqual(Severity.minor.level, .low)
+        XCTAssertEqual(Severity.unknown.level, .unknown)
+        XCTAssertEqual(Severity.unknown.label, "Info")
+    }
+
+    func testTheBellIsUrgentUnlessEveryAlertIsInfo() {
+        let model = AppModel()
+        XCTAssertTrue(model.hasUrgentAlert)
+        model.scenario = .calm
+        XCTAssertTrue(model.alerts.isEmpty)
+        XCTAssertFalse(model.hasUrgentAlert)
+    }
+
+    func testShowFollowingOpensTheAlertsList() {
+        let model = AppModel()
+        model.showFollowing()
+        XCTAssertTrue(model.isShowingAlerts)
+        XCTAssertEqual(model.alertsFilter, .following)
+        model.showZonesOnMap()
+        XCTAssertFalse(model.isShowingAlerts)
     }
 
     func testScenariosDriveTheTopAlert() {
@@ -53,7 +70,6 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.savedNeeds.isEmpty)
         XCTAssertTrue(model.followedAlertIDs.isEmpty)
         XCTAssertFalse(model.followedTopics.contains(where: \.isActive))
-        XCTAssertNotNil(model.toast)
     }
 
     func testShowSheltersOpensTheMapOnTheMeetingPoint() {
@@ -61,6 +77,36 @@ final class AppModelTests: XCTestCase {
         model.showShelters()
         XCTAssertEqual(model.selectedTab, .map)
         XCTAssertEqual(model.selectedShelterID, model.meetingPointID)
+    }
+
+    func testShowZonesOnMapClosesThePanelAndReturnsToTheMap() {
+        let model = AppModel()
+        model.mapSelection = .fire
+        model.mapPath = [.alert(DemoData.fireUpdateID)]
+        model.showZonesOnMap()
+        XCTAssertEqual(model.selectedTab, .map)
+        XCTAssertNil(model.mapSelection)
+        XCTAssertTrue(model.mapPath.isEmpty)
+        XCTAssertTrue(model.mapFilters.showsZones)
+    }
+
+    func testOnlyShelterSelectionsHaveAShelterID() {
+        let model = AppModel()
+        model.mapSelection = .zone("SON-3A")
+        XCTAssertNil(model.selectedShelterID)
+        model.mapSelection = .shelter(DemoData.ridgeviewCenterID)
+        XCTAssertEqual(model.selectedShelterID, DemoData.ridgeviewCenterID)
+    }
+
+    func testSimpleModeIsRememberedAcrossLaunches() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: AppModel.simpleModeKey)
+        defer { defaults.set(saved, forKey: AppModel.simpleModeKey) }
+
+        AppModel().isSimpleMode = true
+        XCTAssertTrue(AppModel().isSimpleMode)
+        AppModel().isSimpleMode = false
+        XCTAssertFalse(AppModel().isSimpleMode)
     }
 
     func testFollowToggles() {

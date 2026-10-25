@@ -11,6 +11,8 @@ import { SECRET, fetchPath, newTest, seed, setupEnv, voicePost, type TestConvex 
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Fixed clock: the fixtures are dated 2:10 PM on Oct 24, and a source older than 3 hours is spoken with "as of".
+  vi.setSystemTime(new Date("2026-10-24T22:00:00Z"));
   setupEnv();
 });
 afterEach(() => vi.useRealTimers());
@@ -29,7 +31,7 @@ describe("mock end-to-end call", () => {
     expect(result.greeting.greeting).toMatch(/transcribed/);
     const first = result.turns[0].response;
     expect(first.citations.length).toBeGreaterThan(0);
-    expect(first.reply).toMatch(/Sonoma County Fire, (\d+:\d\d (AM|PM)|yesterday|October 24)\./);
+    expect(first.reply).toMatch(/Sonoma County Fire, (as of )?(\d+:\d\d (AM|PM)|yesterday|October 24)\./);
 
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     await t.run(async (ctx) => {

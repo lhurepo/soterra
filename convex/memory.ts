@@ -13,6 +13,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { isConfirmation, isRefusal, profileCommand } from "../src/orchestration/intents";
 import { forgetCallerRows, hasActiveSubscription, verifiedAccountForPhone } from "./callers";
+import { sendAfterCallTexts } from "./notifications";
 import { areaRef, hazardType } from "./validators";
 
 /**
@@ -38,6 +39,12 @@ export const finalizeCall = internalMutation({
       memoryExpiresAt: accountId ? undefined : now + anonMemoryTtlMs(cfg),
     });
 
+    if (call.notificationId) {
+      const notification = await ctx.db.get("notifications", call.notificationId);
+      // The greeting of a code call contains the code itself: do not keep it.
+      if (notification?.purpose === "app_code") await ctx.db.patch("calls", callId, { greeting: undefined });
+    }
+
     if (call.forgotten) {
       // "Forget me" was said on this call: keep nothing from it (no caller memory, no summary) and drop its turns.
       const { done } = await deleteTurns(ctx, callId, DEFAULTS.purgeBatchSize);
@@ -62,6 +69,8 @@ export const finalizeCall = internalMutation({
         });
       }
     }
+    // Texts about this call: the recap or missed-call text of an update callback, and the confirmation of new updates.
+    await sendAfterCallTexts(ctx, call, now);
     await ctx.scheduler.runAfter(0, internal.memory.summarizeCall, { callId });
     return null;
   },

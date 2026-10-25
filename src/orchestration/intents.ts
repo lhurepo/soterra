@@ -21,15 +21,67 @@ export function isGoodbye(utterance: string): boolean {
 /** "Stop updates", "stop calling me", "unsubscribe", "deje de llamarme", "parar actualizaciones". */
 export function asksToStopUpdates(utterance: string): boolean {
   return test(
-    /\b(stop (the |these |my |all )?(updates|calls|calling( me)?|notifications)|no more (updates|calls)|unsubscribe|cancel (the |my )?(updates|callbacks?|notifications)|don'?t call me (again|anymore|back)|deje de llamarme|dejen de llamarme|no me llame mas|parar (las )?actualizaciones|cancelar (las )?(actualizaciones|llamadas)|ya no quiero (actualizaciones|llamadas))\b/,
+    /\b(stop (the |these |my |all )?(updates|calls|calling( me)?|notifications)|no more (updates|calls)|turn (them|the updates|my updates|all (of )?(them|updates)) (all )?off|unsubscribe|cancel (the |my )?(updates|callbacks?|notifications)|don'?t call me (again|anymore|back)|deje de llamarme|dejen de llamarme|no me llame mas|parar (las )?actualizaciones|cancelar (las )?(actualizaciones|llamadas)|ya no quiero (actualizaciones|llamadas))\b/,
     utterance,
   );
 }
 
-/** "Call me if…", "keep me updated", "llámame". Checked after asksToStopUpdates. */
+/** "Call me if…", "keep me updated", "text me", "update me every 2 hours", "llámame". Checked after asksToStopUpdates. */
 export function asksForFollowUp(utterance: string): boolean {
   return test(
-    /\b(call me( back)?|keep me (updated|posted|informed)|let me know (if|when)|notify me|text me|llamame|llameme|avisame|aviseme|mantengame informad[oa]|mantenme informad[oa])\b/,
+    /\b(call me( back)?|keep me (updated|posted|informed)|let me know (if|when)|notify me|text me|update me|(send|give) me (an? )?(updates?|texts?|text messages?|sms)|llamame|llameme|avisame|aviseme|mantengame informad[oa]|mantenme informad[oa]|actualizame|(mandame|enviame|mandeme|envieme) (actualizaciones|un (texto|mensaje)|mensajes))\b/,
+    utterance,
+  );
+}
+
+/**
+ * How the caller wants updates: "text me", "send me a text", "by text", "mándame un mensaje" → "sms"; "call me" →
+ * "phone_call"; neither → undefined (their saved preference, else a call). Asking for both means a call: every update
+ * call is followed by a text anyway (a recap, or the update itself if the call is missed).
+ */
+export function requestedChannel(utterance: string): "sms" | "phone_call" | undefined {
+  const s = normalizeForMatch(utterance);
+  const sms =
+    /\b(text(ing)? me|texts?|text messages?|sms|by message|via message|(mandame|enviame|mandeme|envieme|me (manda|mande|envia|envie)) (un )?(texto|mensaje|mensajes|sms)|por (texto|mensaje|sms)|mensajes? de texto)\b/.test(s);
+  const call = /\b(call me|phone me|ring me|give me a call|by (phone|call)|llamame|llameme|me (llama|llame)|por (telefono|llamada))\b/.test(s);
+  if (sms && !call) return "sms";
+  if (call) return "phone_call";
+  return undefined;
+}
+
+const NUMBER_WORDS: Record<string, number> = {
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  una: 1, uno: 1, un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+  couple: 2, "a couple of": 2, "couple of": 2,
+};
+
+/**
+ * Time-based updates: "every 2 hours", "every hour", "hourly", "every 30 minutes", "twice a day", "daily",
+ * "cada hora", "cada 2 horas", "cada media hora", "todos los días". Returns minutes, unclamped; undefined if none.
+ */
+export function requestedIntervalMinutes(utterance: string): number | undefined {
+  const s = normalizeForMatch(utterance);
+  if (/\b(every half (an )?hour|cada media hora)\b/.test(s)) return 30;
+  if (/\b(hourly|every hour|each hour|once an hour|cada hora|una vez por hora)\b/.test(s)) return 60;
+  if (/\b(twice a day|two times a day|dos veces al dia)\b/.test(s)) return 720;
+  if (/\b(daily|every day|once a day|every morning|every evening|every night|each day|todos los dias|cada dia|una vez al dia|diariamente|cada manana|cada noche)\b/.test(s)) return 1440;
+  const m = s.match(/\b(?:every|each|cada)\s+(\d{1,3}|a couple of|couple of|[a-z]+)\s+(minutes?|mins?|hours?|hrs?|days?|minutos?|horas?|dias?)\b/);
+  if (!m) return undefined;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1]];
+  if (!n) return undefined;
+  const unit = m[2];
+  if (/^(minutes?|mins?|minutos?)$/.test(unit)) return n;
+  if (/^(hours?|hrs?|horas?)$/.test(unit)) return n * 60;
+  return n * 1440;
+}
+
+/**
+ * An answering machine, not a person: "please leave a message after the tone", "the person you are calling is not
+ * available", "deje su mensaje". An update call that only reached voicemail counts as missed, so the update is texted.
+ */
+export function looksLikeVoicemail(utterance: string): boolean {
+  return test(
+    /\b(leave (me )?(a |your )?(message|name and number)|after the (tone|beep)|at the (tone|beep)|(is )?not available|unavailable|voice ?mail|mailbox|record your message|can'?t (take|come to) (your|the|my) (call|phone)|deje (su|un) mensaje|despues del tono|no (esta|se encuentra) disponible|buzon de voz)\b/,
     utterance,
   );
 }
@@ -86,23 +138,29 @@ const REMEMBER_VERB = /(?:^|\b)(?:remember|save|store|keep(?: in mind)?|note|hol
  */
 export function profileCommand(utterance: string): ProfileCommand | null {
   const text = spoken(utterance);
+  const aboutDisaster = /\b(evacuat|fire|flood|shelter|warning|order|road|alert|quake|storm)/.test(text);
+  // "delete my stored details", "delete all the data you have about me", "remove everything that's stored", "forget me".
   if (
-    /\b(forget (me|everything|my (info|information|data|details|profile))|delete (all )?(of )?my (info|information|data|details|profile)|delete everything|erase (all )?(of )?my (info|information|data|details|profile)|olvidame|olvida todo|borra (toda )?(mi|mis) (informacion|datos|perfil)|borra todo)\b/.test(text)
+    /\b(forget (me|everything|my (info|information|data|details|profile))|olvidame|olvida todo|borra (toda )?(mi|mis) (informacion|datos|perfil)|borra todo)\b/.test(text) ||
+    (!aboutDisaster &&
+      /\b(?:delete|remove|erase|wipe|clear|purge|get rid of|destroy)\b.{0,40}\b(?:data|info|information|details|profile|history|records?|everything|memory|stored|saved)\b/.test(text) &&
+      /\b(?:my|me|mine|caller id|number|stored|saved|you (?:have|got|know|keep)|that you|all that|everything)\b/.test(text))
   ) {
     return { kind: "forget" };
   }
   // Not about a disaster: "call me back so you can verify me", "am I verified". These never reach the model, which used to
   // read "call me back" as "set up updates". Topic words keep "call me back to confirm the evacuation order" out.
-  const aboutDisaster = /\b(evacuat|fire|flood|shelter|warning|order|road|alert|quake|storm)/.test(text);
   if (
     !aboutDisaster &&
     /\b(?:(?:call|ring|phone|dial) me back\b.{0,40}\b(?:confirm|verify|authenticate|make sure it'?s me)|(?:verify|confirm|authenticate)\b.{0,12}\b(?:me|my identity|that it'?s me|it'?s me|my number|my phone)|confirm with me|i (?:want|need|would like) (?:you )?to (?:verify|confirm)|(?:am i|are we) (?:not )?(?:already )?(?:verified|confirmed))\b/.test(text)
   ) {
     return { kind: "verify" };
   }
+  // "what updates you have about me": the caller's own updates (not "any updates for me near San Francisco").
+  if (!aboutDisaster && /\bupdates?\b.{0,25}\b(?:about|on) me\b/.test(text)) return { kind: "updates" };
   // "what updates do I have", "what did I ask you to call me back about", "what are you watching for me".
   if (
-    /\b(what|which) (updates?|alerts?|notifications?|callbacks?|calls?) (do|did|have|am|are) (i|you|we)\b.{0,40}\b(have|ask(ed)?|set up|request(ed)?|signed up|subscribed|watching|waiting)\b|\bwhat (did|do) i ask you to (call|notify|update|tell)\b|\bwhat (am i|are we) (signed up|subscribed)\b|\bwhat are you (watching|monitoring|tracking) (for|on) me\b|\bwhat (was|were) (it|the thing|the updates?) (that )?i asked (you )?(for|to)\b|\bwhat i asked you to call me back\b|\bwhat i (?:asked|requested)(?: you)?(?: for| about)?(?: earlier| before)?$|\basked you to (?:call|notify|update|tell|text) me(?: back)?\b.{0,30}\b(?:for|about)\b.{0,40}\bwhat\b|\bque (actualizaciones|alertas) tengo\b/.test(text)
+    /\b(?:updates?|alerts?|notifications?|callbacks?)\b.{0,50}\b(?:connected|related|relating|tied|linked|associated|attached)\b.{0,15}\b(?:to |with )?(?:me|my|this)\b|\b(?:set up|setup|signed up|created|made|have|had|got|requested)\b.{0,30}\b(?:updates?|alerts?|notifications?|callbacks?)\b.{0,30}\b(?:previously|before|already|earlier|last time)\b|\b(?:previously|already|earlier)\b.{0,30}\b(?:set up|setup|signed up|requested)\b.{0,30}\b(?:updates?|alerts?|notifications?)\b|\b(what|which) (updates?|alerts?|notifications?|callbacks?|calls?) (do|did|have|am|are) (i|you|we)\b.{0,40}\b(have|ask(ed)?|set up|request(ed)?|signed up|subscribed|watching|waiting)\b|\bwhat (did|do) i ask you to (call|notify|update|tell)\b|\bwhat (am i|are we) (signed up|subscribed)\b|\bwhat are you (watching|monitoring|tracking) (for|on) me\b|\bwhat (was|were) (it|the thing|the updates?) (that )?i asked (you )?(for|to)\b|\bwhat i asked you to call me back\b|\bwhat i (?:asked|requested)(?: you)?(?: for| about)?(?: earlier| before)?$|\basked you to (?:call|notify|update|tell|text) me(?: back)?\b.{0,30}\b(?:for|about)\b.{0,40}\bwhat\b|\bque (actualizaciones|alertas) tengo\b/.test(text)
   ) {
     return { kind: "updates" };
   }
@@ -158,4 +216,15 @@ export function isConfirmation(utterance: string): boolean {
 
 export function isRefusal(utterance: string): boolean {
   return /^(no|nope|cancel|never mind|nevermind|don'?t|stop|cancela|cancelar|no gracias)\b/.test(flat(utterance));
+}
+
+/**
+ * Did the caller actually ask to be called or told? A follow-up (an update subscription) is only created when they did:
+ * "do you have updates connected to my phone" and a bare "yes" are not requests, and the model used to create one anyway.
+ */
+export function explicitFollowUpRequest(utterance: string): boolean {
+  return test(
+    /\b(call me|ring me|phone me|text me|notify me|alert me|remind me|let me know|keep me (updated|posted|informed)|tell me (if|when)|send me|set (up )?(an? )?(update|updates|notification|notifications|alert|alerts|reminder|callback)|sign me up|subscribe|llamame|llameme|avisame|aviseme|mantenme|mantengame|notificame|mandame|mandeme|enviame|envieme|escribeme|escribame)\b/,
+    utterance,
+  );
 }

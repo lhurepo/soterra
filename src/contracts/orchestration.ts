@@ -19,6 +19,8 @@ export const CallerContext = z.object({
   language: Language,
   knownArea: AreaRef.optional(),
   needs: z.array(z.string()).optional(),
+  /** Free text from the linked account's profile (accommodations, medical conditions). verified_account only. */
+  personalContext: z.string().optional(),
   lastCallSummary: z.string().optional(),
   activeSubscriptions: z.array(z.string()).optional(),
   /**
@@ -82,6 +84,10 @@ export const FollowUpRequest = z.object({
   incidentKey: z.string().optional(),
   area: AreaRef.optional(),
   trigger: z.enum(["any_update", "severity_change", "evacuation_change", "answer_available"]),
+  /** Additive (2026-10-24): how the caller wants updates. Absent = their saved preference, else a phone call. */
+  channel: z.enum(["phone_call", "sms"]).optional(),
+  /** Additive (2026-10-24): time-based updates ("every 2 hours"). Clamped to 60 minutes–24 hours. */
+  intervalMinutes: z.number().positive().optional(),
 });
 export type FollowUpRequest = z.infer<typeof FollowUpRequest>;
 
