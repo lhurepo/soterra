@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Soterra, the disaster hotline for any phone</title>
+    <meta
+      name="description"
+      content="A disaster hotline you can call from any phone, no sign-up, with a companion app that shows the same verified alerts live. Soterra watches official sites and social media, keeps only what it can trust, and notifies you when something changes. Built at Cal Hacks 13."
+    />
+    <meta name="theme-color" content="#f4f6f6" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Soterra: when disaster draws near, Soterra makes it clear" />
+    <meta
+      property="og:description"
+      content="A disaster hotline for any phone, plus a companion app. Answers only from sources it can trust, says “I don’t know yet” when nothing is confirmed, and calls you back when something changes."
+    />
+    <meta property="og:image" content="%SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Soterra",
+        "applicationCategory": "Emergency information service",
+        "description": "A disaster hotline and companion app that answer only from official, timestamped sources and call back when news changes.",
+        "operatingSystem": "Any phone; iOS companion app",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a12 12 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4L12 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="i-keypad" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="6" cy="5" r="1.6"/><circle cx="12" cy="5" r="1.6"/><circle cx="18" cy="5" r="1.6"/><circle cx="6" cy="11" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="18" cy="11" r="1.6"/><circle cx="6" cy="17" r="1.6"/><circle cx="12" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/></g></symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="i-end" viewBox="0 0 24 24"><path d="M3.5 14.2c4.7-4.3 12.3-4.3 17 0l-1.6 2.6-3.6-1.1v-2.4a10 10 0 0 0-6.6 0v2.4l-3.6 1.1-1.6-2.6Z" fill="currentColor"/></symbol>
+    </svg>
+
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <a class="topbar__logo" href="#top" aria-label="Soterra, back to top">
+          <img src="./brand/logo-mist.svg" alt="soterra" width="150" height="30" />
+        </a>
+        <nav class="topbar__nav" aria-label="Sections">
+          <a href="#minute">The minute</a>
+          <a href="#trust">Sources</a>
+          <a href="#built">How it’s built</a>
+          <a href="#team">Team</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero: the promise, the hotline and the app -->
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="wrap hero__grid">
+          <div class="hero__copy">
+            <h1 id="hero-title" class="hero__title">When disaster draws near, Soterra makes it clear.</h1>
+            <p class="hero__lede">
+              A disaster hotline you can call from any phone, no sign-up, along with a mobile companion app that shows
+              the same verified alerts live. Soterra watches official sites and social media, keeps only what it can
+              trust, and notifies you immediately when something changes.
+            </p>
+            <div class="hero__actions">
+              <a class="btn btn--call" href="tel:+17126003362">
+                <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+                Call Soterra
+              </a>
+              <a class="btn btn--ghost" href="#minute">
+                <svg class="icon" aria-hidden="true"><use href="#i-down" /></svg>
+                See the demo
+              </a>
+            </div>
+            <p class="hero__note">
+              <svg class="icon icon--danger" aria-hidden="true"><use href="#i-alert" /></svg>
+              In danger? Hang up and dial 911. Soterra shares information and can’t send help.
+            </p>
+          </div>
+
+          <div class="hero__stage" aria-hidden="true">
+            <div class="phone phone--hero" data-tilt>
+              <div class="phone__screen dialer">
+                <div class="status"><span>2:03</span><span class="status__icons"><i></i><i></i><i></i></span></div>
+                <p class="dialer__label">Calling</p>
+                <p class="dialer__name">Soterra</p>
+                <p class="dialer__digits">Disaster info line</p>
+                <div class="dialer__wave" data-wave>
+                  <i style="--h: 0.18"></i><i style="--h: 0.3"></i><i style="--h: 0.5"></i><i style="--h: 0.38"></i><i style="--h: 0.7"></i><i style="--h: 0.55"></i><i style="--h: 0.9"></i><i style="--h: 0.62"></i><i style="--h: 0.78"></i><i style="--h: 0.45"></i><i style="--h: 0.34"></i><i style="--h: 0.22"></i><i style="--h: 0.14"></i>
+                </div>
+                <div class="callbar">
+                  <span class="callbar__btn"><svg class="icon"><use href="#i-mic" /></svg></span>
+                  <span class="callbar__btn"><svg class="icon"><use href="#i-speaker" /></svg></span>
+                  <span class="callbar__btn callbar__btn--end"><svg class="icon"><use href="#i-end" /></svg></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <a class="hero-rail" href="#minute">
+            <span class="hero-rail__clock"><span class="hero-rail__time">0:00</span><span>to 2:30</span></span>
+            <span class="rail__bars rail__bars--static" data-bars="0" aria-hidden="true"></span>
+            <span class="hero-rail__cta">Scroll to run the clock<svg class="icon" aria-hidden="true"><use href="#i-down" /></svg></span>
+          </a>
+        </div>
+
+        <div class="wrap hero__facts">
+          <p><strong>Live now.</strong> The line runs the Marina Earthquake demo below.</p>
+          <div class="hero__stack">
+            <p><strong>Built at Cal Hacks 13</strong> with</p>
+            <ul class="stack" aria-label="Built with">
+              <li><img class="logo logo--cartesia" src="./stack/cartesia.svg" alt="Cartesia" width="1102" height="156" /></li>
+              <li><img class="logo logo--convex" src="./stack/convex.svg" alt="Convex" width="281" height="51" /></li>
+              <li><img class="logo logo--apify" src="./stack/apify.svg" alt="Apify" width="362" height="100" /></li>
+              <li><img class="logo logo--claude" src="./stack/claude.svg" alt="Claude" width="573" height="125" /></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Why: the hook from the pitch -->
+      <section class="why" aria-labelledby="why-title">
+        <div class="wrap why__grid">
+          <h2 id="why-title" class="why__title">Knowing sooner is what gets people out in time.</h2>
+          <div class="why__body">
+            <p class="why__lead">
+              On the night of July 4, 2025, a flood tore through Kerr County, Texas. More than
+              <span class="figure">100</span> people died, many of them children. The federal alert system, the one
+              built to wake people up, went unused.
+            </p>
+            <p class="why__lead">
+              ProPublica found at least <span class="figure">15</span> federally declared disasters since 2016 where the
+              alerts came late, or never came.
+            </p>
+            <p class="cite">Source: ProPublica, reported by Environmental Health News, 29 August 2025.</p>
+            <div class="why__split">
+              <p>
+                When the alert doesn’t come, people turn to social media, because that’s where news breaks first.
+                Agencies post there before their websites update, and sometimes the websites go down.
+              </p>
+              <p>But that’s also where the rumors live. Soterra uses both, and keeps only what it can trust.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- The minute that matters: scroll is time -->
+      <section class="minute" id="minute" aria-labelledby="minute-title">
+        <div class="wrap minute__intro">
+          <h2 id="minute-title">The minute that matters.</h2>
+          <p>
+            Scroll to run the clock on the demo we built for Cal Hacks: an earthquake at the Palace of Fine Arts, one
+            caller, one callback.
+          </p>
+          <p class="tag">Simulated scenario. The quake, the agencies and every post are demo data.</p>
+        </div>
+
+        <div class="minute__track" data-track>
+          <div class="minute__sticky" data-sticky>
+            <div class="wrap rail" aria-hidden="true">
+              <div class="rail__clock">
+                <span class="rail__time" data-clock>0:00</span>
+                <span class="rail__caption">after the quake</span>
+              </div>
+              <div class="rail__bars" data-bars data-rail-live></div>
+            </div>
+
+            <div class="wrap minute__body">
+              <ol class="steps" data-steps>
+                <li class="step" data-t="0" id="step-quake">
+                  <p class="step__time"><time>0:00</time><span>2:03 PM</span></p>
+                  <div class="step__copy">
+                    <h3>The ground shakes. No alert comes.</h3>
+                    <p>
+                      A magnitude 6.4 earthquake hits the Palace of Fine Arts during Cal Hacks judging. You’re studying
+                      at the Marina Branch Library, a few blocks away. Your phone stays quiet.
+                    </p>
+                  </div>
+                  <div class="screen screen--lock" data-screen>
+                    <div class="status"><span data-status></span><span class="status__icons"><i></i><i></i><i></i></span></div>
+                    <p class="lock__date">Sunday, October 25</p>
+                    <p class="lock__time" data-status>2:03</p>
+                    <p class="lock__empty">No notifications</p>
+                  </div>
+                </li>
+
+                <li class="step" data-t="10" id="step-feed">
+                  <p class="step__time"><time>0:10</time><span>2:03 PM</span></p>
+                  <div class="step__copy">
+                    <h3>News breaks on social media first.</h3>
+                    <p>
+                      Within seconds the posts pour in. Some are true. Some are about a crushed robot dog and a man in
+                      an Iron Man suit. None of them is confirmed.
+                    </p>
+                  </div>
+                  <div class="screen screen--light screen--feed" data-screen>
+                    <div class="status"><span data-status>2:03</span><span class="status__icons"><i></i><i></i><i></i></span></div>
+                    <p class="feed__head">#sfquake <span>Latest</span></p>
+                    <ul class="feed">
+                      <li>
+                        <p class="feed__who"><b>Ava</b> @async_ava · now</p>
+                        <p>smell of gas on Baker St near the Palace, firefighters telling everyone to move back</p>
+                        <span class="chip chip--signal">Unverified</span>
+                      </li>
+                      <li>
+                        <p class="feed__who"><b>Hannah</b> @hackerhannah · 2s</p>
+                        <p>#PalaceOfFineArts is in ruins. the colonnade on the lagoon side is down</p>
+                        <span class="chip chip--signal">Unverified</span>
+                      </li>
+                      <li>
+                        <p class="feed__who"><b>Diego</b> @dev_diego · 3s</p>
+                        <p>I swear I saw Iron Man carry someone out of the east hall. or a guy in a really good cosplay</p>
+                        <span class="chip chip--signal">Unverified</span>
+                      </li>
+                      <li>
+                        <p class="feed__who"><b>Jordan</b> @jordan_ships · 5s</p>
+                        <p>my robot dog got crushed by a falling column. RIP Sparky</p>
+                        <span class="chip chip--signal">Unverified</span>
+                      </li>
+                    </ul>
+                  </div>
+                </li>
+
+                <li class="step" data-t="20" id="step-call">
+                  <p class="step__time"><time>0:20</time><span>2:03 PM</span></p>
+                  <div class="step__copy">
+                    <h3>You call. Soterra doesn’t guess.</h3>
+                    <p>
+                      Nothing trustworthy is out yet, so Soterra says so instead of guessing. It saves your question,
+                      and you ask for a callback.
+                    </p>
+                  </div>
+                  <div class="screen screen--call" data-screen>
+                    <div class="status"><span data-status>2:03</span><span class="status__icons"><i></i><i></i><i></i></span></div>
+                    <div class="call__head">
+                      <p class="call__name">Soterra</p>
+                      <p class="call__sub">0:15</p>
+                    </div>
+                    <ul class="captions" data-captions>
+                      <li class="cap cap--them">This is Soterra, the disaster info line. In danger? Hang up and dial 911. How can I help?</li>
+                      <li class="cap cap--you">I’m in San Francisco. What just happened?</li>
+                      <li class="cap cap--them cap--key">I don’t know that one yet, but I’ve saved your question.</li>
+                      <li class="cap cap--you">Call me back when you know what happened.</li>
+                      <li class="cap cap--them">Okay, I’ll call you when there’s news about San Francisco.</li>
+                    </ul>
+                    <div class="callbar callbar--compact">
+                      <span class="callbar__btn"><svg class="icon"><use href="#i-mic" /></svg></span>
+                      <span class="callbar__btn"><svg class="icon"><use href="#i-keypad" /></svg></span>
+                      <span class="callbar__btn callbar__btn--end"><svg class="icon"><use href="#i-end" /></svg></span>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="step" data-t="55" id="step-check">
+                  <p class="step__time"><time>0:55</time><span>2:03 PM</span></p>
+                  <div class="step__copy">
+                    <h3>Meanwhile, it keeps only what it can trace to a trusted source.</h3>
+                    <p>
+                      Precise queries go out across 13 official sites, agency accounts and social media. Soterra keeps
+                      just what it can trace back to a trusted source, and the moment something real comes in, like an
+                      update from SF Fire, it knows who’s waiting to hear it.
+                    </p>
+                  </div>
+                  <div class="screen screen--light screen--sieve" data-screen>
+                    <div class="status"><span data-status>2:03</span><span class="status__icons"><i></i><i></i><i></i></span></div>
+                    <p class="sieve__head">Inside Soterra</p>
+                    <p class="sieve__sub">13 official sites and the #sfquake feed</p>
+                    <ul class="sieve">
+                      <li class="sieve__item is-kept">
+                        <p class="sieve__src">AlertSF (Demo) · page</p>
+                        <p>Evacuation Order for the Marina District</p>
+                        <span class="chip chip--official">Official</span>
+                      </li>
+                      <li class="sieve__item is-kept">
+                        <p class="sieve__src">SF Fire Department (Demo) · @sffd_demo</p>
+                        <p>All Cal Hacks attendees and staff are accounted for.</p>
+                        <span class="chip chip--social">Official social media</span>
+                      </li>
+                      <li class="sieve__item is-dropped">
+                        <p class="sieve__src">Hannah · @hackerhannah</p>
+                        <p>#PalaceOfFineArts is in ruins</p>
+                        <span class="chip chip--signal">Signal, not spoken</span>
+                      </li>
+                      <li class="sieve__item is-dropped">
+                        <p class="sieve__src">Diego · @dev_diego</p>
+                        <p>I swear I saw Iron Man…</p>
+                        <span class="chip chip--signal">Signal, not spoken</span>
+                      </li>
+                    </ul>
+                    <ul class="checks">
+                      <li><svg class="icon"><use href="#i-check" /></svg>Trusted source</li>
+                      <li><svg class="icon"><use href="#i-check" /></svg>Sources agree</li>
+                      <li><svg class="icon"><use href="#i-check" /></svg>Cited</li>
+                    </ul>
+                  </div>
+                </li>
+
+                <li class="step" data-t="80" id="step-callback">
+                  <p class="step__time"><time>1:20</time><span>2:04 PM</span></p>
+                  <div class="step__copy">
+                    <h3>A minute later, your phone rings.</h3>
+                    <p>
+                      The Marina is under an evacuation order, and you’re in the zone. Soterra tells you the nearest
+                      shelter, who said so, and when, then takes your questions.
+                    </p>
+                  </div>
+                  <div class="screen screen--call screen--callback" data-screen>
+                    <div class="status"><span data-status>2:04</span><span class="status__icons"><i></i><i></i><i></i></span></div>
+                    <div class="call__head">
+                      <p class="call__name">Soterra</p>
+                      <p class="call__sub">Calling you back · 0:40</p>
+                    </div>
+                    <ul class="captions" data-captions>
+                      <li class="cap cap--them">Hi, this is Soterra. I’m calling about the update you asked for.</li>
+                      <li class="cap cap--them cap--alert">
+                        Update from AlertSF (Demo), 2:03 PM: Evacuation Order for the Marina District. Leave now and go
+                        to Hamilton Recreation Center, 1900 Geary Boulevard.
+                      </li>
+                      <li class="cap cap--you">Am I in an evacuation zone?</li>
+                      <li class="cap cap--them">
+                        The order covers the Marina District north of Lombard Street, from Van Ness Avenue to Lyon
+                        Street. AlertSF (Demo), 2:03 PM.
+                      </li>
+                      <li class="cap cap--you">Is everyone at the Palace of Fine Arts okay?</li>
+                      <li class="cap cap--them">
+                        All Cal Hacks attendees and staff are accounted for. SF Fire Department (Demo), 2:03 PM.
+                      </li>
+                    </ul>
+                    <div class="callbar callbar--compact">
+                      <span class="callbar__btn"><svg class="icon"><use href="#i-mic" /></svg></span>
+                      <span class="callbar__btn"><svg class="icon"><use href="#i-keypad" /></svg></span>
+                      <span class="callbar__btn callbar__btn--end"><svg class="icon"><use href="#i-end" /></svg></span>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="step" data-t="130" id="step-text">
+                  <p class="step__time"><time>2:10</time><span>2:05 PM</span></p>
+                  <div class="step__copy">
+                    <h3>The update lands in your texts.</h3>
+                    <p>
+                      By the time you’re out the door, the update is in your messages, with the time it was issued and
+                      a way to stop. Miss the call, and the text still comes.
+                    </p>
+                  </div>
+                  <div class="screen screen--light screen--sms" data-screen>
+                    <div class="status"><span data-status>2:05</span><span class="status__icons"><i></i><i></i><i></i></span></div>
+                    <div class="sms__head">
+                      <span class="sms__avatar"><img src="./brand/icon-night.svg" alt="" width="24" height="24" /></span>
+                      <p>Soterra</p>
+                    </div>
+                    <p class="sms__stamp">Today 2:05 PM</p>
+                    <div class="sms__bubble">
+                      <p>Update on San Francisco (2:05 PM PT):</p>
+                      <p>
+                        As of 2:03 PM PT: Evacuation Order for the Marina District. Leave now and go to Hamilton
+                        Recreation Center, 1900 Geary Boulevard.
+                      </p>
+                      <p>Reply STOP to stop all Soterra texts.<br />In danger? Call 911.</p>
+                    </div>
+                  </div>
+                </li>
+              </ol>
+
+              <div class="stage" aria-hidden="true">
+                <div class="phone phone--story" data-phone>
+                  <div class="phone__screen phone__screens" data-phone-screens></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sources: what counts -->
+      <section class="trust" id="trust" aria-labelledby="trust-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="trust-title">What counts as a source.</h2>
+            <p>
+              Soterra doesn’t decide that a stranger’s post is true. It sorts everything it reads into three tiers, and
+              only two of them can ever reach a caller.
+            </p>
+          </div>
+
+          <div class="tiers" role="table" aria-label="Source tiers">
+            <div class="tiers__row tiers__row--head" role="row">
+              <span role="columnheader">Where it comes from</span>
+              <span role="columnheader">Label</span>
+              <span role="columnheader">What Soterra does with it</span>
+            </div>
+            <div class="tiers__row" role="row">
+              <span role="cell"><b>Agency sites and official feeds</b>Emergency management, fire, weather, roads, transit</span>
+              <span role="cell"><span class="chip chip--official">Official</span></span>
+              <span role="cell">Answers come from these, always with the source name and the time.</span>
+            </div>
+            <div class="tiers__row" role="row">
+              <span role="cell"><b>Agency accounts on social media</b>An allowlist of official accounts</span>
+              <span role="cell"><span class="chip chip--social">Official social media</span></span>
+              <span role="cell">Used as sources and labeled as such. They keep working when an agency’s website is slow or down.</span>
+            </div>
+            <div class="tiers__row" role="row">
+              <span role="cell"><b>Everyone else</b>Public posts, eyewitnesses, rumors</span>
+              <span role="cell"><span class="chip chip--signal">Unverified signal</span></span>
+              <span role="cell">Never spoken and never used as an answer. A claim reaches a caller only after an official source says the same thing.</span>
+            </div>
+          </div>
+
+          <div class="phrases">
+            <figure class="phrase">
+              <blockquote>“Also reported by SF Emergency Management.”</blockquote>
+              <figcaption>Added when an independent agency says the same thing.</figcaption>
+            </figure>
+            <figure class="phrase">
+              <blockquote>“Sources differ on the figures.”</blockquote>
+              <figcaption>Said when agencies disagree, instead of picking one.</figcaption>
+            </figure>
+            <figure class="phrase">
+              <blockquote>“I don’t know that one yet, but I’ve saved your question.”</blockquote>
+              <figcaption>Said when nothing official exists. The question is answered later, by call or text.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- How it's built -->
+      <section class="built" id="built" aria-labelledby="built-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="built-title">How it’s built.</h2>
+            <p>
+              Cartesia runs the call, and Convex stores everything and places the callbacks. Apify pulls in pages and
+              posts, and Claude keeps only the facts it can quote. Then our code double-checks before anything is said.
+            </p>
+          </div>
+
+          <figure class="diagram" aria-labelledby="diagram-caption">
+            <ol class="line">
+              <li class="station station--sources">
+                <p class="station__name">Sources</p>
+                <p>Official sites, agency accounts and social media.</p>
+              </li>
+              <li class="station">
+                <p class="station__logo"><img class="logo logo--apify" src="./stack/apify.svg" alt="Apify" width="362" height="100" /></p>
+                <p>Crawls pages and posts on a schedule, and early when a burst of posts suggests news.</p>
+              </li>
+              <li class="station">
+                <p class="station__logo"><img class="logo logo--claude" src="./stack/claude.svg" alt="Claude" width="573" height="125" /></p>
+                <p>Extracts only facts it can quote from the page, with the time the agency gave.</p>
+              </li>
+              <li class="station station--core">
+                <p class="station__logo"><img class="logo logo--convex" src="./stack/convex.svg" alt="Convex" width="281" height="51" /></p>
+                <p>Stores everything, runs the checks, knows who’s waiting and places the callbacks and texts.</p>
+                <ul class="checks checks--inline">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Trusted source</li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Sources agree</li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Cited</li>
+                </ul>
+              </li>
+              <li class="station">
+                <p class="station__logo"><img class="logo logo--cartesia" src="./stack/cartesia.svg" alt="Cartesia" width="1102" height="156" /></p>
+                <p>The phone number and the voice agent. Every turn of a call asks Convex for a grounded answer.</p>
+              </li>
+              <li class="station station--you">
+                <p class="station__name">You</p>
+                <p>Any phone, or the companion app. A call when news changes, a text with the details.</p>
+              </li>
+            </ol>
+            <figcaption id="diagram-caption">
+              Information flows from the sources to you. A caller’s question goes the other way: Cartesia sends each
+              turn to Convex, which checks for danger first, then answers only from stored, cited bulletins.
+            </figcaption>
+          </figure>
+
+          <ul class="rules" aria-label="Rules the line never breaks">
+            <li>
+              <h3>Danger first.</h3>
+              <p>If you sound like you’re in danger, the first thing you hear is to hang up and dial 911. Soterra never claims to send help.</p>
+            </li>
+            <li>
+              <h3>Grounded or silent.</h3>
+              <p>Every answer names its source and time. Stale information is marked as needing reconfirmation.</p>
+            </li>
+            <li>
+              <h3>No address guessing.</h3>
+              <p>It reads you the official zone. It never says whether a specific address is inside it.</p>
+            </li>
+            <li>
+              <h3>Private by default.</h3>
+              <p>Transcripts are kept only with permission. Say “forget me” and it deletes what it saved for your number.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Team -->
+      <section class="team" id="team" aria-labelledby="team-title">
+        <div class="wrap team__grid">
+          <h2 id="team-title">Built at Cal&nbsp;Hacks&nbsp;13 by four people.</h2>
+          <ul class="people">
+            <li><b>Leia</b><span>The voice agent on the phone line, and texts</span></li>
+            <li><b>Alonso and Hikaru</b><span>The backend: call pipeline, grounding, callbacks and the iOS app</span></li>
+            <li><b>Dhweya</b><span>Ingestion: official feeds, Apify crawls and social media</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Close -->
+      <section class="close" aria-labelledby="close-title">
+        <div class="wrap close__rail" aria-hidden="true">
+          <span class="close__time">2:30</span>
+          <span class="rail__bars rail__bars--close" data-bars="1"></span>
+        </div>
+        <div class="wrap close__inner">
+          <div class="close__text">
+            <h2 id="close-title">When every minute counts, no one should have to search, scroll, wait, or guess.</h2>
+            <p class="close__lede">
+              Soterra gives people trusted information the moment they need it, in words anyone can understand.
+            </p>
+            <a class="btn btn--ink" href="tel:+17126003362">
+              <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+              Call Soterra
+            </a>
+          </div>
+          <img class="close__mark" src="./brand/icon-seafoam-bg.svg" alt="" width="300" height="300" />
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer__inner">
+        <img src="./brand/logo-mist.svg" alt="soterra" width="120" height="24" />
+        <p>Soterra shares official information. It does not replace emergency services. In danger? Call 911.</p>
+        <p class="footer__small">
+          The Marina Earthquake, its agencies and every post shown here are simulated for the demo. © 2026 Soterra,
+          Cal Hacks 13.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
